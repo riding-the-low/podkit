@@ -1,0 +1,43 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  // Rename this per show if you run several podcasts on one account (e.g. "podkit-riffology").
+  "name": "podkit-ridingthelow",
+  "main": "src/worker/index.ts",
+  "compatibility_date": "2026-11-20",
+  "compatibility_flags": ["nodejs_compat"],
+
+  // The admin console (React) is a static SPA under /admin. Hashed build assets are served
+  // straight from the asset store; every other request goes to the Worker.
+  "assets": {
+    "binding": "ASSETS",
+    "not_found_handling": "none",
+    // The /src, /@vite, /@id, /@fs, /@react-refresh and /node_modules exclusions only matter under `vite dev`.
+    "run_worker_first": ["/*", "!/assets/*", "!/static/*", "!/src/*", "!/@vite/*", "!/@id/*", "!/@fs/*", "!/@react-refresh", "!/node_modules/*"]
+  },
+
+  "d1_databases": [
+    { "binding": "DB", "database_name": "podkit-ridingthelow", "database_id": "25febbef-c48c-45e6-a021-0ec559a63af3", "migrations_dir": "migrations" }
+  ],
+  "r2_buckets": [
+    { "binding": "MEDIA", "bucket_name": "podkit-ridingthelow-media" }
+  ],
+  "images": { "binding": "IMAGES" },
+
+  // Long-running background work: transcription, AI reports, imports, audio fetches, social publishing.
+  "workflows": [
+    { "binding": "JOBS", "name": "podkit-ridingthelow-jobs", "class_name": "JobWorkflow" }
+  ],
+
+  "triggers": {
+    // Every 5 minutes: due social posts, scheduled-episode pings, transcript checks, listener-privacy scrub.
+    // Hourly at :07: YouTube sync window, housekeeping.
+    "crons": ["*/5 * * * *", "7 * * * *"]
+  },
+
+  "observability": { "enabled": true, "head_sampling_rate": 1 },
+  "upload_source_maps": true,
+
+  // SECRET_KEY: 32+ random bytes (openssl rand -hex 32). Signs sessions and encrypts stored API keys.
+  // Set it with `wrangler secret put SECRET_KEY`; for local dev put it in .dev.vars.
+  "secrets": { "required": ["SECRET_KEY"] }
+}
