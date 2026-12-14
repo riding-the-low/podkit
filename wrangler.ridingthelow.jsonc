@@ -5,6 +5,9 @@
   "main": "src/worker/index.ts",
   "compatibility_date": "2026-11-20",
   "compatibility_flags": ["nodejs_compat"],
+  // Served only at podcast.ridingthelow.com (a Worker custom domain set in the dashboard).
+  "workers_dev": false,
+  "preview_urls": false,
 
   // The admin console (React) is a static SPA under /admin. Hashed build assets are served
   // straight from the asset store; every other request goes to the Worker.
