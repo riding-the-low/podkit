@@ -2,6 +2,7 @@
   "$schema": "node_modules/wrangler/config-schema.json",
   // Rename this per show if you run several podcasts on one account (e.g. "podkit-riffology").
   "name": "podkit-ridingthelow",
+  "account_id": "05ca751c4d878822146bd9af7efbc854",
   "main": "src/worker/index.ts",
   "compatibility_date": "2026-11-20",
   "compatibility_flags": ["nodejs_compat"],
@@ -19,10 +20,10 @@
   },
 
   "d1_databases": [
-    { "binding": "DB", "database_name": "podkit-ridingthelow", "database_id": "25febbef-c48c-45e6-a021-0ec559a63af3", "migrations_dir": "migrations" }
+    { "binding": "DB", "database_name": "podkit-ridingthelow", "database_id": "e543b0a2-c965-4153-b1c4-38a856e30ce5", "migrations_dir": "migrations" }
   ],
   "r2_buckets": [
-    { "binding": "MEDIA", "bucket_name": "podkit-ridingthelow-media" }
+    { "binding": "MEDIA", "bucket_name": "podkit-ridingthelow-media", "jurisdiction": "eu" }
   ],
   "images": { "binding": "IMAGES" },
 
