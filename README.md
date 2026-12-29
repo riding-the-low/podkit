@@ -5,6 +5,12 @@ feed, audio, public website and admin console. D1 holds the data, R2 holds the m
 Workflows run the background jobs. There are no servers to maintain, and listeners download from
 Cloudflare's network.
 
+![The PodKit dashboard: downloads for the last 30 days, a daily chart with episode releases marked, and a "Worth knowing" list of spikes, dips and trends](docs/screenshots/dashboard.webp)
+
+[Features](#features) · [Screenshots](#screenshots) · [What it costs](#what-it-costs) · [Deploy](#deploy)
+
+## Features
+
 - **A standards-compliant feed** at `/feed.xml`: Apple Podcasts and Spotify tags, Podcasting 2.0
   (GUID, transcripts, persons, soundbites, location, funding, locked), OP3 and Podtrac prefixes,
   scheduled publishing, feed redirects and `itunes:new-feed-url` for moving hosts.
@@ -21,6 +27,8 @@ Cloudflare's network.
 - **A themeable public website** with a show page, episode pages with searchable transcripts, an
   embeddable player, oEmbed, SEO and structured data, and optional Remark42 comments and privacy-friendly
   analytics. One design is restyled by theme tokens; presets are included.
+- **Public download counts** (optional, off by default): each episode's downloads in the episode list,
+  opening a simple stats page that advertisers can view. Turn it on under *Website > Sections*.
 - **An admin console:**
   - Episode editor with resumable uploads of any size.
   - Show settings and distribution links.
@@ -29,13 +37,51 @@ Cloudflare's network.
 - **Optional integrations:**
   - **AI insights ("Zen")**: performance reports and episode recommendations from your stats, plus
     AI-written show notes. Works with Anthropic or OpenAI keys.
-  - **Transcription** with AssemblyAI: speaker labels, a glossary, and VTT output.
+  - **Transcription** with AssemblyAI, or free on your own Mac: speaker labels, a glossary, and VTT output.
   - **Social publishing** to Bluesky, X, Threads, Facebook and Instagram through an Omnipost
     instance (a self-hosted social publishing service), with a back-catalogue autopilot.
   - **Podcast Index** registration, with update pings when episodes go live.
   - **An MCP server** at `/mcp`, so AI assistants can query analytics and manage episodes using scoped API tokens.
 
 One deployment hosts one show. To run several shows, deploy one Worker per show, each with its own D1 database and R2 bucket.
+
+## Screenshots
+
+These are from [Riffology](https://riffology.co/podcast), a podcast about classic rock albums that runs on PodKit.
+
+### Your show's website
+
+| Show page | Episode page |
+| --- | --- |
+| ![Show page with artwork, description, and links to Apple Podcasts, Spotify and other apps](docs/screenshots/show-page.webp) | ![Episode page with a player, download, subscribe, share and embed buttons, and show notes](docs/screenshots/episode-page.webp) |
+
+**Themes with a live preview.** Start from a preset, fine-tune it, and check it on desktop and phone, in light and dark.
+
+![Website settings: theme presets beside a live preview of the show page](docs/screenshots/website-themes.webp)
+
+### Analytics
+
+**Know your audience.** Countries, apps, devices and episodes, for any period.
+
+![Analytics: a world map and ranked lists of countries, episodes, apps and device types](docs/screenshots/audience.webp)
+
+**Compare launches.** See how a new episode is doing against your typical release, hour by hour.
+
+![Episode launches: a new episode's cumulative downloads against the typical release, above a table of every episode](docs/screenshots/launches.webp)
+
+**Share the numbers.** Optional public stats pages show sponsors how popular each episode is.
+
+![Public episode stats page with total, first 24 hours, first 7 days and last 7 days, and a chart of downloads per day](docs/screenshots/public-stats.webp)
+
+### Publishing and insights
+
+**Step-by-step episode editor.** Artwork, audio, transcript, show notes and publishing in one place.
+
+![Episode editor with steps for title and artwork, audio, transcript and notes, details and publish](docs/screenshots/episode-editor.webp)
+
+**Zen insights.** Optional AI reports that explain your downloads and suggest what to record next.
+
+![Zen insights: a summary of the latest report with typical and best episode figures](docs/screenshots/zen-insights.webp)
 
 ## What it costs
 
@@ -161,14 +207,43 @@ runbook:
 | Integration | Where to set it up | What you need |
 |---|---|---|
 | AI insights and show notes | *AI & transcription* | An Anthropic or OpenAI API key |
-| Transcription | *AI & transcription* | An AssemblyAI API key |
+| Transcription with AssemblyAI | *AI & transcription* | An AssemblyAI API key |
+| Transcription on your own Mac | *AI & transcription* | A Mac with Apple silicon and oMLX: see [tools/transcriber](tools/transcriber/README.md) |
 | Social media | *Social media* | An Omnipost instance and API token |
 | YouTube views | *YouTube* | A Google Cloud OAuth client with the YouTube Data and Analytics APIs enabled. Use the redirect URI shown on the page. |
+| Sign-in with email, Apple or Google | *Users* | See [Signing in](#signing-in). |
 | Podcast Index | *Podcast Index* | A free API key from podcastindex.org |
 | MCP server | *MCP server* | Nothing; create a token there |
-| Riffology Vault album art | `/admin/vault` (listed in the sidebar once a key is saved) | A Vault API key |
 
 API keys are encrypted at rest with your `SECRET_KEY`, and the console never shows them in full again.
+
+### Signing in
+
+PodKit starts with passwords. Under *Users*, an admin can also turn on emailed codes, Apple and Google, in
+any combination, and then turn passwords off. Whichever you choose, only people on the *Users* page can
+sign in: signing in never creates an account.
+
+- **Emailed codes** send a six-digit code and a link, which work once and last 15 minutes. PodKit then
+  emails invites too. Set up a domain for
+  [Cloudflare Email Sending](https://developers.cloudflare.com/email-service/get-started/send-emails/),
+  uncomment `send_email` in your Wrangler config and deploy, then enter the sender address under *Users*.
+  Emailing anyone needs the Workers Paid plan; on the free plan Cloudflare only delivers to addresses you
+  have verified in your account.
+- **Google** needs an OAuth client of type Web application, with the redirect URI shown on the page.
+- **Apple** needs a paid Apple Developer membership: a Services ID with Sign in with Apple turned on, the
+  domain and return URL shown on the page, and a key with Sign in with Apple turned on. It only works over
+  https.
+
+The first time someone uses Google or Apple, PodKit matches the email address, but only when Google or
+Apple runs that mailbox (Gmail, Google Workspace or iCloud). Everyone else, including people using Hide My
+Email, connects the account from their invite or their *Account* page. After that PodKit goes by the
+account itself, so later changes of email address don't matter.
+
+Suspending someone's Google or Apple account doesn't end a session that is already open. Deactivate them
+on the *Users* page to shut everything off straight away.
+
+**Locked out?** Open `/admin/recover` and enter the deployment's `SECRET_KEY` and an admin's email address.
+It turns passwords back on and lets you choose a new one.
 
 To connect an AI assistant to the MCP server:
 
